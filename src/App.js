@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
 
-// ─── Icons (inline SVG, no dep needed beyond lucide) ───────────────────────
+// ─── Icons (inline SVG) ────────────────────────────────────────────────────
 const Icon = ({ name, size = 16, className = '' }) => {
   const icons = {
     sun: <><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></>,
@@ -19,8 +19,8 @@ const Icon = ({ name, size = 16, className = '' }) => {
     list: <><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></>,
     zap: <><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></>,
     inbox: <><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></>,
-    chevrondown: <><polyline points="6 9 12 15 18 9"/></>,
     star: <><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></>,
+    menu: <><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></>,
     edit: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></>,
   };
   return (
@@ -30,7 +30,7 @@ const Icon = ({ name, size = 16, className = '' }) => {
   );
 };
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 const PRIORITY = {
   critical: { label: 'Critical', color: 'prio-critical' },
   high:     { label: 'High',     color: 'prio-high' },
@@ -75,9 +75,9 @@ const SAMPLE_TASKS = [
   { id: 7, title: 'Update README with setup guide', desc: 'Add env variables section and deployment steps for Vercel.', priority: 'low', category: 'work', status: 'done', due: '2025-06-12', starred: false, subtasks: [] },
 ];
 
-// ─── Components ─────────────────────────────────────────────────────────────
+// ─── Components ──────────────────────────────────────────────────────────────
 
-function Sidebar({ active, setActive, tasks, dark }) {
+function Sidebar({ active, setActive, tasks, dark, isOpen, onClose }) {
   const counts = {
     all:        tasks.length,
     today:      tasks.filter(t => t.due === new Date().toISOString().slice(0,10) && t.status !== 'done').length,
@@ -87,59 +87,72 @@ function Sidebar({ active, setActive, tasks, dark }) {
   };
 
   const navItems = [
-    { id: 'all',        label: 'All tasks',    icon: 'inbox' },
-    { id: 'today',      label: 'Due today',    icon: 'clock' },
-    { id: 'starred',    label: 'Starred',      icon: 'star' },
-    { id: 'inprogress', label: 'In progress',  icon: 'zap' },
-    { id: 'done',       label: 'Completed',    icon: 'check' },
+    { id: 'all',        label: 'All tasks',   icon: 'inbox' },
+    { id: 'today',      label: 'Due today',   icon: 'clock' },
+    { id: 'starred',    label: 'Starred',     icon: 'star' },
+    { id: 'inprogress', label: 'In progress', icon: 'zap' },
+    { id: 'done',       label: 'Completed',   icon: 'check' },
   ];
 
+  const handleNav = (id) => {
+    setActive(id);
+    onClose();
+  };
+
   return (
-    <aside className="sidebar">
-      <div className="sidebar-brand">
-        <div className="brand-mark">TZ</div>
-        <div>
-          <div className="brand-name">TaskZen</div>
-          <div className="brand-sub">Personal workspace</div>
-        </div>
-      </div>
+    <>
+      {/* Backdrop for mobile */}
+      <div className={`sidebar-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose} />
 
-      <nav className="sidebar-nav">
-        <p className="nav-label">Views</p>
-        {navItems.map(item => (
-          <button
-            key={item.id}
-            className={`nav-item ${active === item.id ? 'nav-item--active' : ''}`}
-            onClick={() => setActive(item.id)}
-          >
-            <Icon name={item.icon} size={15} />
-            <span>{item.label}</span>
-            {counts[item.id] > 0 && <span className="nav-badge">{counts[item.id]}</span>}
-          </button>
-        ))}
-      </nav>
-
-      <div className="sidebar-cats">
-        <p className="nav-label">Categories</p>
-        {Object.entries(CATEGORY).map(([key, val]) => (
-          <button key={key} className={`nav-item ${active === key ? 'nav-item--active' : ''}`} onClick={() => setActive(key)}>
-            <span className={`cat-dot ${val.color}`}></span>
-            <span>{val.label}</span>
-            <span className="nav-badge">{tasks.filter(t => t.category === key).length}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="sidebar-footer">
-        <div className="user-row">
-          <div className="user-avatar">RK</div>
+      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
+        <div className="sidebar-brand">
+          <div className="brand-mark">TZ</div>
           <div>
-            <div className="user-name">Rohan K.</div>
-            <div className="user-plan">Free plan</div>
+            <div className="brand-name">TaskZen</div>
+            <div className="brand-sub">Personal workspace</div>
+          </div>
+          <button className="sidebar-close-btn" onClick={onClose}>
+            <Icon name="x" size={18} />
+          </button>
+        </div>
+
+        <nav className="sidebar-nav">
+          <p className="nav-label">Views</p>
+          {navItems.map(item => (
+            <button
+              key={item.id}
+              className={`nav-item ${active === item.id ? 'nav-item--active' : ''}`}
+              onClick={() => handleNav(item.id)}
+            >
+              <Icon name={item.icon} size={15} />
+              <span>{item.label}</span>
+              {counts[item.id] > 0 && <span className="nav-badge">{counts[item.id]}</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-cats">
+          <p className="nav-label">Categories</p>
+          {Object.entries(CATEGORY).map(([key, val]) => (
+            <button key={key} className={`nav-item ${active === key ? 'nav-item--active' : ''}`} onClick={() => handleNav(key)}>
+              <span className={`cat-dot ${val.color}`}></span>
+              <span>{val.label}</span>
+              <span className="nav-badge">{tasks.filter(t => t.category === key).length}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="sidebar-footer">
+          <div className="user-row">
+            <div className="user-avatar">RK</div>
+            <div>
+              <div className="user-name">Rohan K.</div>
+              <div className="user-plan">Free plan</div>
+            </div>
           </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
 
@@ -265,11 +278,11 @@ function TaskModal({ task, onClose, onSave }) {
               <div className="subtask-list">
                 {form.subtasks.map((s, i) => (
                   <div key={i} className="subtask-row">
-                    <button className={`check-btn ${s.done ? 'check-btn--done' : ''}`} style={{width:18,height:18,minWidth:18}} onClick={() => toggleSub(i)}>
+                    <button className={`check-btn ${s.done ? 'check-btn--done' : ''}`} style={{width:20,height:20,minWidth:20}} onClick={() => toggleSub(i)}>
                       {s.done && <Icon name="check" size={9} />}
                     </button>
                     <span className={s.done ? 'subtask-done-text' : ''}>{s.text}</span>
-                    <button className="delete-btn" style={{marginLeft:'auto'}} onClick={() => removeSub(i)}>
+                    <button className="delete-btn" style={{marginLeft:'auto', opacity:1}} onClick={() => removeSub(i)}>
                       <Icon name="x" size={12} />
                     </button>
                   </div>
@@ -305,10 +318,10 @@ function StatsBar({ tasks }) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   const stats = [
-    { num: total,    lbl: 'Total tasks',  icon: 'inbox',  cls: 'stat-icon--purple' },
-    { num: done,     lbl: 'Completed',    icon: 'check',  cls: 'stat-icon--green' },
-    { num: overdue,  lbl: 'Overdue',      icon: 'clock',  cls: 'stat-icon--red' },
-    { num: critical, lbl: 'Critical',     icon: 'flag',   cls: 'stat-icon--orange' },
+    { num: total,    lbl: 'Total',     icon: 'inbox',  cls: 'stat-icon--purple' },
+    { num: done,     lbl: 'Done',      icon: 'check',  cls: 'stat-icon--green' },
+    { num: overdue,  lbl: 'Overdue',   icon: 'clock',  cls: 'stat-icon--red' },
+    { num: critical, lbl: 'Critical',  icon: 'flag',   cls: 'stat-icon--orange' },
   ];
 
   return (
@@ -316,7 +329,7 @@ function StatsBar({ tasks }) {
       {stats.map((s, i) => (
         <div className="stat-card" key={i}>
           <div className={`stat-icon ${s.cls}`}>
-            <Icon name={s.icon} size={15} />
+            <Icon name={s.icon} size={14} />
           </div>
           <div className="stat-info">
             <div className="stat-num">{s.num}</div>
@@ -337,7 +350,7 @@ function StatsBar({ tasks }) {
   );
 }
 
-// ─── Main App ────────────────────────────────────────────────────────────────
+// ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem('tz-dark') === 'true'; } catch { return false; }
@@ -347,11 +360,12 @@ export default function App() {
   });
   const [view, setView] = useState('all');
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');    // priority filter
+  const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('priority');
-  const [modal, setModal] = useState(null);       // null | 'new' | task obj
+  const [modal, setModal] = useState(null);
   const [listMode, setListMode] = useState(true);
   const [nextId, setNextId] = useState(() => Math.max(...SAMPLE_TASKS.map(t => t.id)) + 1);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -361,6 +375,19 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem('tz-tasks', JSON.stringify(tasks)); } catch {}
   }, [tasks]);
+
+  // Close sidebar on resize to desktop
+  useEffect(() => {
+    const onResize = () => { if (window.innerWidth > 768) setSidebarOpen(false); };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Prevent body scroll when sidebar open on mobile
+  useEffect(() => {
+    document.body.style.overflow = sidebarOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [sidebarOpen]);
 
   const filtered = tasks
     .filter(t => {
@@ -406,20 +433,39 @@ export default function App() {
     ...Object.fromEntries(Object.entries(CATEGORY).map(([k,v]) => [k, v.label])),
   }[view];
 
-  // Group by status for kanban-ish grouped list
   const grouped = Object.keys(STATUS).reduce((acc, s) => {
     acc[s] = filtered.filter(t => t.status === s);
     return acc;
   }, {});
 
+  // Mobile bottom nav items
+  const mobileNavItems = [
+    { id: 'all',        label: 'All',      icon: 'inbox' },
+    { id: 'today',      label: 'Today',    icon: 'clock' },
+    { id: 'starred',    label: 'Starred',  icon: 'star' },
+    { id: 'inprogress', label: 'Progress', icon: 'zap' },
+    { id: 'done',       label: 'Done',     icon: 'check' },
+  ];
+
   return (
-    <div className={`app-root`}>
-      <Sidebar active={view} setActive={setView} tasks={tasks} dark={dark} />
+    <div className="app-root">
+      <Sidebar
+        active={view}
+        setActive={setView}
+        tasks={tasks}
+        dark={dark}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
 
       <main className="main-area">
         {/* Topbar */}
         <header className="topbar">
           <div className="topbar-left">
+            {/* Hamburger — mobile only */}
+            <button className="hamburger-btn" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+              <Icon name="menu" size={18} />
+            </button>
             <h1 className="page-title">{viewLabel}</h1>
             <span className="task-count">{filtered.length} task{filtered.length !== 1 ? 's' : ''}</span>
           </div>
@@ -430,6 +476,7 @@ export default function App() {
               {search && <button className="search-clear" onClick={() => setSearch('')}><Icon name="x" size={12} /></button>}
             </div>
 
+            {/* These are hidden on mobile via CSS, moved to mobile-toolbar */}
             <select className="ctrl-select" value={filter} onChange={e => setFilter(e.target.value)}>
               <option value="all">All priority</option>
               {Object.entries(PRIORITY).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -441,7 +488,7 @@ export default function App() {
               <option value="title">Sort: Title</option>
             </select>
 
-            <button className="icon-btn" onClick={() => setListMode(m => !m)} title="Toggle view">
+            <button className="icon-btn view-toggle" onClick={() => setListMode(m => !m)} title="Toggle view">
               <Icon name={listMode ? 'grid' : 'list'} size={15} />
             </button>
 
@@ -451,10 +498,26 @@ export default function App() {
 
             <button className="btn-primary" onClick={() => setModal('new')}>
               <Icon name="plus" size={15} />
-              New task
+              <span className="btn-label">New task</span>
             </button>
           </div>
         </header>
+
+        {/* Mobile filter toolbar */}
+        <div className="mobile-toolbar">
+          <select className="ctrl-select" value={filter} onChange={e => setFilter(e.target.value)}>
+            <option value="all">All priority</option>
+            {Object.entries(PRIORITY).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+          <select className="ctrl-select" value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="priority">Priority</option>
+            <option value="due">Due date</option>
+            <option value="title">Title</option>
+          </select>
+          <button className="icon-btn" onClick={() => setListMode(m => !m)}>
+            <Icon name={listMode ? 'grid' : 'list'} size={15} />
+          </button>
+        </div>
 
         <StatsBar tasks={tasks} />
 
@@ -470,14 +533,12 @@ export default function App() {
               </button>
             </div>
           ) : listMode ? (
-            /* Flat list */
             <div className="task-list">
               {filtered.map(t => (
                 <TaskCard key={t.id} task={t} onToggleDone={toggleDone} onDelete={deleteTask} onStar={starTask} onClick={t => setModal(t)} />
               ))}
             </div>
           ) : (
-            /* Grouped by status */
             <div className="grouped-view">
               {Object.entries(STATUS).map(([key, val]) => {
                 const group = grouped[key];
@@ -500,6 +561,22 @@ export default function App() {
             </div>
           )}
         </div>
+
+        {/* Mobile bottom nav */}
+        <nav className="mobile-nav">
+          <div className="mobile-nav-inner">
+            {mobileNavItems.map(item => (
+              <button
+                key={item.id}
+                className={`mobile-nav-btn ${view === item.id ? 'active' : ''}`}
+                onClick={() => setView(item.id)}
+              >
+                <Icon name={item.icon} size={20} />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </nav>
       </main>
 
       {modal && (
